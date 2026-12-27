@@ -19,7 +19,16 @@ Voraussetzung: Docker Compose, ein NPM auf demselben Docker-Host und zwei Adress
    docker login ghcr.io -u Noschvie
    ```
 
-4. Starten und den Status prüfen:
+4. Die Datenverzeichnisse anlegen, und zwar als der Benutzer, dem die Dateien gehören sollen:
+
+   ```sh
+   mkdir -p volumes/db volumes/redis
+   ```
+
+   MongoDB und Redis laufen mit UID und GID 1000. Zeigen `id -u` und `id -g` etwas anderes,
+   die Werte als `HOST_UID` und `HOST_GID` in die `.env` eintragen.
+
+5. Starten und den Status prüfen:
 
    ```sh
    docker compose up -d
@@ -28,14 +37,14 @@ Voraussetzung: Docker Compose, ein NPM auf demselben Docker-Host und zwei Adress
 
 ## Daten
 
-Alle Daten liegen neben der `compose.yml`. Docker legt die Verzeichnisse beim ersten Start an.
+Alle Daten liegen neben der `compose.yml` und gehören dem Benutzer aus `HOST_UID` und `HOST_GID`.
 
 | Verzeichnis       | Inhalt                                        |
 | ----------------- | --------------------------------------------- |
 | `./volumes/db`    | MongoDB mit allen Abrechnungen und Belegen    |
 | `./volumes/redis` | Warteschlange für E-Mails und andere Aufgaben |
 
-Die Dateien gehören den Benutzern der Container, zum Lesen auf dem Server braucht es daher `sudo`.
+Nach einer Änderung dieser Werte die vorhandenen Dateien anpassen: `sudo chown -R <uid>:<gid> volumes`.
 `./volumes/db` nicht im laufenden Betrieb kopieren, für Sicherungen `mongodump` verwenden (siehe unten).
 
 ## Nginx Proxy Manager
@@ -58,6 +67,10 @@ braucht es stattdessen `ports` bei `abrechnung-frontend` und `abrechnung-backend
 
 Es gilt das [Handbuch](https://david-loe.github.io/abrechnung/) des Originals. Die Dienste `db`, `redis` und `worker` heißen gleich,
 statt `backend` und `frontend` ist `abrechnung-backend` und `abrechnung-frontend` zu verwenden.
+
+**Abweichung vom Handbuch:** Die Probe einer Wiederherstellung unbedingt in einem eigenen Verzeichnis ausführen,
+mit Kopien von `compose.yml` und `.env` und neuen, leeren Verzeichnissen unter `volumes/`. Ein anderer Projektname
+mit `-p` genügt hier nicht, weil er im selben Verzeichnis dieselben Daten unter `./volumes/db` verwendet.
 
 ## Update
 

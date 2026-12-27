@@ -2,6 +2,10 @@
 # Einrichtung: siehe README.md in diesem Ordner.
 name: abrechnung
 
+# Fehlt ein Verzeichnis, bricht der Start mit einer Meldung ab. Docker würde es sonst als root anlegen.
+x-bind: &bind
+  create_host_path: false
+
 services:
   # Oberfläche, im NPM: abrechnung-frontend, Port 8080
   abrechnung-frontend:
@@ -61,8 +65,12 @@ services:
   db:
     image: mongo:9
     restart: unless-stopped
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     volumes:
-      - ./volumes/db:/data/db
+      - type: bind
+        source: ./volumes/db
+        target: /data/db
+        bind: *bind
     tmpfs:
       - /data/configdb
     healthcheck:
@@ -80,8 +88,12 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     volumes:
-      - ./volumes/redis:/data
+      - type: bind
+        source: ./volumes/redis
+        target: /data
+        bind: *bind
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
       interval: 30s
