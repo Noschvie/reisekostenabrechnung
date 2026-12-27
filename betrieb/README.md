@@ -26,6 +26,18 @@ Voraussetzung: Docker Compose, ein NPM auf demselben Docker-Host und zwei Adress
    docker compose ps
    ```
 
+## Daten
+
+Alle Daten liegen neben der `compose.yml`. Docker legt die Verzeichnisse beim ersten Start an.
+
+| Verzeichnis       | Inhalt                                        |
+| ----------------- | --------------------------------------------- |
+| `./volumes/db`    | MongoDB mit allen Abrechnungen und Belegen    |
+| `./volumes/redis` | Warteschlange für E-Mails und andere Aufgaben |
+
+Die Dateien gehören den Benutzern der Container, zum Lesen auf dem Server braucht es daher `sudo`.
+`./volumes/db` nicht im laufenden Betrieb kopieren, für Sicherungen `mongodump` verwenden (siehe unten).
+
 ## Nginx Proxy Manager
 
 Zwei Proxy Hosts anlegen:
