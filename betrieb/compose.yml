@@ -1,0 +1,104 @@
+# Betrieb mit den eigenen Images aus ghcr.io/noschvie hinter dem Nginx Proxy Manager (NPM).
+# Einrichtung: siehe README.md in diesem Ordner.
+name: abrechnung
+
+services:
+  # Oberfläche, im NPM: abrechnung-frontend, Port 8080
+  abrechnung-frontend:
+    image: ghcr.io/noschvie/abrechnung-frontend:${IMAGE_TAG:?In .env setzen}
+    restart: unless-stopped
+    environment:
+      VITE_FRONTEND_URL: ${VITE_FRONTEND_URL:?In .env setzen}
+      VITE_BACKEND_URL: ${VITE_BACKEND_URL:?In .env setzen}
+      VITE_PUBLIC_VAPID_KEY: ${VITE_PUBLIC_VAPID_KEY:-}
+      VITE_MAX_FILE_SIZE: ${VITE_MAX_FILE_SIZE:-16000000}
+      VITE_IMAGE_COMPRESSION_THRESHOLD_PX: ${VITE_IMAGE_COMPRESSION_THRESHOLD_PX:-1400}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks: [proxy]
+
+  # Server, im NPM: abrechnung-backend, Port 8000
+  abrechnung-backend: &backend
+    image: ghcr.io/noschvie/abrechnung-backend:${IMAGE_TAG:?In .env setzen}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      MONGO_URL: mongodb://abrechnung-db:27017/abrechnung
+      REDIS_URL: redis://abrechnung-redis:6379
+      # Genau ein Proxy (der NPM) steht vor dem Server. Nötig für sichere Cookies über HTTPS.
+      TRUST_PROXY: 1
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      # Datenmigrationen laufen beim Start und können nach einem Update dauern.
+      start_period: 5m
+      start_interval: 2s
+    networks: [default, proxy]
+
+  # Hintergrundaufgaben wie E-Mails und Webhooks. Startet erst nach den Datenmigrationen.
+  worker:
+    <<: *backend
+    command: node dist/workers/start.js
+    depends_on:
+      abrechnung-backend:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    networks: [default]
+
+  db:
+    image: mongo:9
+    restart: unless-stopped
+    volumes:
+      - db_data:/data/db
+    tmpfs:
+      - /data/configdb
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    networks:
+      default:
+        # Eindeutige Namen, weil im Proxy-Netz oft schon ein Dienst "db" läuft.
+        aliases: [abrechnung-db]
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+      start_interval: 2s
+    networks:
+      default:
+        aliases: [abrechnung-redis]
+
+networks:
+  # Bestehendes Docker-Netz, in dem auch der NPM läuft
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?In .env setzen}
+
+volumes:
+  db_data:
+  redis_data:
