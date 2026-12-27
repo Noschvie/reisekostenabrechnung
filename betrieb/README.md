@@ -26,7 +26,7 @@ Voraussetzung: Docker Compose, ein NPM auf demselben Docker-Host und zwei Adress
    ```
 
    MongoDB und Redis laufen mit UID und GID 1000. Zeigen `id -u` und `id -g` etwas anderes,
-   die Werte als `HOST_UID` und `HOST_GID` in die `.env` eintragen.
+   die Werte als `USER_ID` und `GROUP_ID` in die `.env` eintragen.
 
 5. Starten und den Status prüfen:
 
@@ -37,7 +37,7 @@ Voraussetzung: Docker Compose, ein NPM auf demselben Docker-Host und zwei Adress
 
 ## Daten
 
-Alle Daten liegen neben der `compose.yml` und gehören dem Benutzer aus `HOST_UID` und `HOST_GID`.
+Alle Daten liegen neben der `compose.yml` und gehören dem Benutzer aus `USER_ID` und `GROUP_ID`.
 
 | Verzeichnis       | Inhalt                                        |
 | ----------------- | --------------------------------------------- |

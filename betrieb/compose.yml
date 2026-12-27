@@ -65,7 +65,7 @@ services:
   db:
     image: mongo:9
     restart: unless-stopped
-    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    user: "${USER_ID:-1000}:${GROUP_ID:-1000}"
     volumes:
       - type: bind
         source: ./volumes/db
@@ -88,7 +88,7 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
-    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    user: "${USER_ID:-1000}:${GROUP_ID:-1000}"
     volumes:
       - type: bind
         source: ./volumes/redis
