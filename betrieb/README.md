@@ -30,10 +30,10 @@ Voraussetzung: Docker Compose, ein NPM auf demselben Docker-Host und zwei Adress
 
 Zwei Proxy Hosts anlegen:
 
-| Domain Names (Beispiel) | Scheme | Forward Hostname | Port |
-|---|---|---|---|
-| `reisekosten.example.com` | `http` | `abrechnung-frontend` | `8080` |
-| `reisekosten-api.example.com` | `http` | `abrechnung-backend` | `8000` |
+| Domain Names (Beispiel)       | Scheme | Forward Hostname      | Port   |
+| ----------------------------- | ------ | --------------------- | ------ |
+| `reisekosten.example.com`     | `http` | `abrechnung-frontend` | `8080` |
+| `reisekosten-api.example.com` | `http` | `abrechnung-backend`  | `8000` |
 
 - Unter **SSL** für beide ein Zertifikat wählen und **Force SSL** einschalten. Ohne HTTPS funktioniert die Anmeldung nicht.
 - **Cache Assets** ausgeschaltet lassen. Sonst liefert der NPM nach Updates oder Änderungen der Adressen veraltete Dateien aus.

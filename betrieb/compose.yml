@@ -14,12 +14,12 @@ services:
       VITE_MAX_FILE_SIZE: ${VITE_MAX_FILE_SIZE:-16000000}
       VITE_IMAGE_COMPRESSION_THRESHOLD_PX: ${VITE_IMAGE_COMPRESSION_THRESHOLD_PX:-1400}
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      test: [ "CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/" ]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 20s
-    networks: [proxy]
+    networks: [ proxy ]
 
   # Server, im NPM: abrechnung-backend, Port 8000
   abrechnung-backend: &backend
@@ -38,14 +38,14 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/ready"]
+      test: [ "CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/ready" ]
       interval: 30s
       timeout: 5s
       retries: 3
       # Datenmigrationen laufen beim Start und können nach einem Update dauern.
       start_period: 5m
       start_interval: 2s
-    networks: [default, proxy]
+    networks: [ default, proxy ]
 
   # Hintergrundaufgaben wie E-Mails und Webhooks. Startet erst nach den Datenmigrationen.
   worker:
@@ -56,7 +56,7 @@ services:
         condition: service_healthy
     healthcheck:
       disable: true
-    networks: [default]
+    networks: [ default ]
 
   db:
     image: mongo:9
@@ -66,7 +66,7 @@ services:
     tmpfs:
       - /data/configdb
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')" ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -75,7 +75,7 @@ services:
     networks:
       default:
         # Eindeutige Namen, weil im Proxy-Netz oft schon ein Dienst "db" läuft.
-        aliases: [abrechnung-db]
+        aliases: [ abrechnung-db ]
 
   redis:
     image: redis:8-alpine
@@ -83,7 +83,7 @@ services:
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -91,7 +91,7 @@ services:
       start_interval: 2s
     networks:
       default:
-        aliases: [abrechnung-redis]
+        aliases: [ abrechnung-redis ]
 
 networks:
   # Bestehendes Docker-Netz, in dem auch der NPM läuft
