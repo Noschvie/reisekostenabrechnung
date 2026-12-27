@@ -117,7 +117,7 @@ jobs:
 
   publish-images:
     needs: [ ci-success ]
-    if: ${{ github.event_name != 'pull_request' && !inputs.publish_docs }}
+    if: ${{ github.repository == 'david-loe/abrechnung' && github.event_name != 'pull_request' && !inputs.publish_docs }}
     permissions:
       contents: read
       packages: write
