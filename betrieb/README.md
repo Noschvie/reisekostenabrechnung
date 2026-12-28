@@ -15,7 +15,7 @@ Voraussetzung: Docker Compose und ein Intel/AMD-Prozessor mit AVX, sonst startet
 Der Befehl `grep -o -m1 -w avx /proc/cpuinfo` muss `avx` ausgeben.
 
 1. `test/compose.yml` und `test/.env.example` in ein eigenes Verzeichnis auf der VM kopieren, `.env.example` in `.env` umbenennen.
-2. In der `.env` die Adresse der VM (`SERVER`) und die zwei Zufallswerte eintragen.
+2. In der `.env` die Adresse der VM (`SERVER`), die zwei Zufallswerte und ein Passwort für die Testbenutzer (`TEST_PASSWORD`) eintragen.
 3. Bei privaten Images `docker login ghcr.io -u Noschvie` ausführen, siehe Schritt 3 unter „Einrichten mit Nginx Proxy Manager“.
 4. Verzeichnisse anlegen und starten:
 
@@ -25,8 +25,40 @@ Der Befehl `grep -o -m1 -w avx /proc/cpuinfo` muss `avx` ausgeben.
    docker compose ps
    ```
 
-5. Für die erste Anmeldung `docker compose logs backend` aufrufen und den **SignIn Link** im Browser öffnen.
-   Die Oberfläche liegt unter `http://<SERVER>:5000`. Die Ports 5000 und 8000 müssen im Netz erreichbar sein.
+5. `http://<SERVER>:5000` im Browser öffnen und **Mit LDAP anmelden** wählen. Die Ports 5000 und 8000 müssen im Netz erreichbar sein.
+
+Zwei Testbenutzer sind vorbereitet, beide mit dem Passwort aus `TEST_PASSWORD`:
+
+| Benutzername | Rechte                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------------- |
+| `reisender`  | Standardrechte: Reisen, Vorschüsse und Auslagen beantragen und einreichen                 |
+| `abrechner`  | Alle Rechte außer Reisen ohne Genehmigung: genehmigen, prüfen, buchen und Administration |
+
+Für beide gleichzeitig ein zweites Browserprofil oder ein privates Fenster verwenden.
+
+Benutzer und Passwort werden nur beim ersten Start mit leerer Datenbank eingerichtet. Für einen Neubeginn, auch nach einer
+Änderung von `TEST_PASSWORD`, die bisherigen Daten beiseitelegen:
+
+```sh
+docker compose down -v
+mv volumes volumes-alt
+mkdir -p volumes/db volumes/redis
+docker compose up -d
+```
+
+Der **SignIn Link** aus `docker compose logs backend` führt weiterhin in die Administration, kann aber nichts genehmigen oder prüfen.
+
+### Testablauf: Vorschuss, Prüfung, Buchung
+
+1. **`reisender`:** **Vorschuss beantragen**, Grund, Betrag 40 und Projekt 001 eingeben, **Vorschuss hinzufügen**.
+2. **`abrechner`:** **Menü → Vorschuss genehmigen**, den Antrag öffnen, **Genehmigen**.
+3. **`reisender`:** Auf **Home** **Auslagenabrechnung hinzufügen**, Name und Projekt 001 eingeben. Der Vorschuss ist unter
+   **Vorschuss vom Arbeitgeber** schon ausgewählt. Mit **Auslagenabrechnung hinzufügen** speichern.
+4. **`reisender`:** **Auslage hinzufügen**, einen beliebigen Beleg (Foto oder PDF), Beschreibung, Rechnungsdatum und Betrag 100 eingeben,
+   speichern und **Zum Prüfen** wählen. Der Saldo ist 60 €.
+5. **`abrechner`:** **Menü → Auslagen prüfen**, die Abrechnung öffnen, **Prüfung abschließen** und bestätigen.
+6. **`abrechner`:** **Menü → Auslagen buchen**, die Zeile markieren, **Auswahl auf Gebucht setzen**.
+7. **`abrechner`:** **Anzeigen Gebucht** wählen. Der Saldo muss weiterhin 60 € sein.
 
 Ohne HTTPS sperrt der Browser Passkeys, Push-Benachrichtigungen, die Installation als App und die Schaltflächen zum Kopieren.
 
