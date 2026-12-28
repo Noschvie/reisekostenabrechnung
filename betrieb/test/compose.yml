@@ -48,6 +48,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      # Erst mit gültigem TEST_PASSWORD starten, denn die App übernimmt es nur beim ersten Start.
+      ldap-users:
+        condition: service_completed_successfully
     healthcheck:
       test: [ "CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/ready" ]
       interval: 30s
@@ -69,13 +72,16 @@ services:
     image: lldap/lldap:v0.6.4
     restart: unless-stopped
     environment:
-      # Ohne diese zwei Zeilen startet der Dienst nicht, wenn IPv6 auf der VM abgeschaltet ist.
+      # Ohne diese Zeilen startet der Dienst nicht, wenn IPv6 auf der VM abgeschaltet ist.
       LLDAP_LDAP_HOST: 0.0.0.0
       LLDAP_HTTP_HOST: 0.0.0.0
+      LLDAP_HEALTHCHECK_OPTIONS__LDAP_HOST: 127.0.0.1
+      LLDAP_HEALTHCHECK_OPTIONS__HTTP_HOST: 127.0.0.1
       LLDAP_LDAP_BASE_DN: dc=example,dc=com
-      LLDAP_LDAP_USER_PASS: ${TEST_PASSWORD:?In .env setzen}
-      LLDAP_JWT_SECRET: ${COOKIE_SECRET:?In .env setzen}
-      LLDAP_KEY_SEED: ${COOKIE_SECRET:?In .env setzen}
+      # Die inneren Anführungszeichen sind nötig, sonst liest lldap reine Ziffern als Zahl und startet nicht.
+      LLDAP_LDAP_USER_PASS: '"${TEST_PASSWORD:?In .env setzen}"'
+      LLDAP_JWT_SECRET: '"${COOKIE_SECRET:?In .env setzen}"'
+      LLDAP_KEY_SEED: '"${COOKIE_SECRET:?In .env setzen}"'
 
   # Legt die beiden Testbenutzer an und beendet sich danach.
   ldap-users:

@@ -46,6 +46,13 @@ mkdir -p volumes/db volumes/redis
 docker compose up -d
 ```
 
+Scheitert der Start an `ldap` oder `ldap-users`, zeigt `docker compose logs ldap ldap-users` den Grund. Meist passt `TEST_PASSWORD` nicht:
+
+- `Minimum password length is 8 characters`: Das Passwort ist zu kurz.
+- `jq: parse error: Invalid numeric literal`: Das Passwort besteht nur aus Ziffern.
+
+Dann das Passwort in der `.env` ändern und mit `docker compose down -v` und `docker compose up -d` neu starten.
+
 Der **SignIn Link** aus `docker compose logs backend` führt weiterhin in die Administration, kann aber nichts genehmigen oder prüfen.
 
 ### Testablauf: Vorschuss, Prüfung, Buchung
