@@ -1,0 +1,91 @@
+# Testinstanz im internen Netz: per http direkt über zwei Ports, ohne Proxy und ohne HTTPS.
+# Nur für Testdaten. Für den echten Betrieb die compose.yml im Ordner darüber verwenden.
+# Einrichtung: siehe README.md im Ordner darüber.
+name: abrechnung-test
+
+# Fehlt ein Verzeichnis, bricht der Start mit einer Meldung ab. Docker würde es sonst als root anlegen.
+x-bind: &bind
+  create_host_path: false
+
+x-urls: &urls
+  VITE_FRONTEND_URL: http://${SERVER:?In .env setzen}:${FRONTEND_PORT:-5000}
+  VITE_BACKEND_URL: http://${SERVER:?In .env setzen}:${BACKEND_PORT:-8000}
+
+x-backend: &backend
+  image: ghcr.io/noschvie/abrechnung-backend:${IMAGE_TAG:?In .env setzen}
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    <<: *urls
+    NODE_ENV: production
+    MONGO_URL: mongodb://db:27017/abrechnung
+    REDIS_URL: redis://redis:6379
+
+services:
+  frontend:
+    image: ghcr.io/noschvie/abrechnung-frontend:${IMAGE_TAG:?In .env setzen}
+    restart: unless-stopped
+    environment: *urls
+    ports:
+      - "${FRONTEND_PORT:-5000}:8080"
+
+  backend:
+    <<: *backend
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/ready" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5m
+      start_interval: 2s
+
+  # Startet erst nach den Datenmigrationen des Backends.
+  worker:
+    <<: *backend
+    command: node dist/workers/start.js
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  db:
+    image: mongo:9
+    restart: unless-stopped
+    user: "${USER_ID:-1000}:${GROUP_ID:-1000}"
+    volumes:
+      - type: bind
+        source: ./volumes/db
+        target: /data/db
+        bind: *bind
+    tmpfs:
+      - /data/configdb
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    user: "${USER_ID:-1000}:${GROUP_ID:-1000}"
+    volumes:
+      - type: bind
+        source: ./volumes/redis
+        target: /data
+        bind: *bind
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+      start_interval: 2s

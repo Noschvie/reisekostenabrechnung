@@ -6,7 +6,31 @@ Nginx Proxy Manager (NPM). Sie gehört nur zu diesem Fork, die Compose-Dateien d
 > Die Datei liegt absichtlich nicht im Hauptordner: Docker Compose würde dort `compose.yml` statt der
 > `docker-compose.yml` für Entwicklung und Tests verwenden.
 
-## Einrichten
+## Testinstanz ohne Proxy und HTTPS
+
+Für einen Test im internen Netz genügt der Ordner `test/`. Oberfläche und Server sind dann per `http` über zwei Ports erreichbar.
+**Nur mit Testdaten verwenden**, weil Anmeldung und Belege unverschlüsselt übertragen werden.
+
+Voraussetzung: Docker Compose und ein Intel/AMD-Prozessor mit AVX, sonst startet MongoDB nicht.
+Der Befehl `grep -o -m1 -w avx /proc/cpuinfo` muss `avx` ausgeben.
+
+1. `test/compose.yml` und `test/.env.example` in ein eigenes Verzeichnis auf der VM kopieren, `.env.example` in `.env` umbenennen.
+2. In der `.env` die Adresse der VM (`SERVER`) und die zwei Zufallswerte eintragen.
+3. Bei privaten Images `docker login ghcr.io -u Noschvie` ausführen, siehe Schritt 3 unter „Einrichten mit Nginx Proxy Manager“.
+4. Verzeichnisse anlegen und starten:
+
+   ```sh
+   mkdir -p volumes/db volumes/redis
+   docker compose up -d
+   docker compose ps
+   ```
+
+5. Für die erste Anmeldung `docker compose logs backend` aufrufen und den **SignIn Link** im Browser öffnen.
+   Die Oberfläche liegt unter `http://<SERVER>:5000`. Die Ports 5000 und 8000 müssen im Netz erreichbar sein.
+
+Ohne HTTPS sperrt der Browser Passkeys, Push-Benachrichtigungen, die Installation als App und die Schaltflächen zum Kopieren.
+
+## Einrichten mit Nginx Proxy Manager
 
 Voraussetzung: Docker Compose, ein NPM auf demselben Docker-Host und zwei Adressen (Subdomains), die auf ihn zeigen.
 
