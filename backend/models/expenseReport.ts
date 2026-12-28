@@ -18,6 +18,7 @@ import {
   addToProjectBalance,
   clearFinanceNotificationOnStateChange,
   getCostPositionValidationIssues,
+  hasFinalAmounts,
   invalidateMissingCostExchangeRates,
   offsetAdvance,
   populateAll,
@@ -161,6 +162,8 @@ schema.pre('validate', async function () {
 })
 
 schema.pre('validate', async function () {
+  if (hasFinalAmounts(this)) return
+
   if (!this.currency) {
     this.exchangeRateDate = undefined
     this.exchangeRate = undefined
@@ -205,8 +208,10 @@ schema.pre('validate', async function () {
 schema.pre('save', async function () {
   await populateAll(this, populates)
 
-  this.addUp = addUp(this) as AddUp<Types.ObjectId, ExpenseReport<Types.ObjectId, mongo.Binary>>[]
-  await populateAll(this, populates)
+  if (!hasFinalAmounts(this)) {
+    this.addUp = addUp(this) as AddUp<Types.ObjectId, ExpenseReport<Types.ObjectId, mongo.Binary>>[]
+    await populateAll(this, populates)
+  }
   clearFinanceNotificationOnStateChange(this)
   setLog(this)
   await addReferenceOnNewDocs(this, 'ExpenseReport')
