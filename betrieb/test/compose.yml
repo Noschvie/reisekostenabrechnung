@@ -19,6 +19,16 @@ x-backend: &backend
     <<: *urls
     NODE_ENV: production
     MONGO_URL: mongodb://db:27017/abrechnung
+    # Beide Einträge wirken nur beim ersten Start mit leerer Datenbank: Anmeldung über den Dienst ldap
+    # und volle Rechte für den Abrechner. Der Reisende entsteht bei seiner ersten Anmeldung mit den Standardrechten.
+    PROD_INIT_CONNECTION_SETTINGS: >-
+      {"auth": {"ldapauth": {
+      "url": "ldap://ldap:3890", "tlsOptions": {"rejectUnauthorized": true},
+      "bindDN": "uid=admin,ou=people,dc=example,dc=com", "bindCredentials": "${TEST_PASSWORD:?In .env setzen}",
+      "searchBase": "ou=people,dc=example,dc=com", "searchFilter": "(uid={{username}})",
+      "mailAttribute": "mail", "uidAttribute": "uid", "givenNameAttribute": "givenname", "familyNameAttribute": "sn"}}}
+    PROD_INIT_ADMIN_USER: >-
+      {"name": {"givenName": "Anna", "familyName": "Abrechner"}, "email": "abrechner@example.com"}
     REDIS_URL: redis://redis:6379
 
 services:
@@ -52,6 +62,33 @@ services:
     command: node dist/workers/start.js
     depends_on:
       backend:
+        condition: service_healthy
+
+  # Prüft Benutzername und Passwort. Nur für die anderen Dienste erreichbar.
+  ldap:
+    image: lldap/lldap:v0.6.4
+    restart: unless-stopped
+    environment:
+      # Ohne diese zwei Zeilen startet der Dienst nicht, wenn IPv6 auf der VM abgeschaltet ist.
+      LLDAP_LDAP_HOST: 0.0.0.0
+      LLDAP_HTTP_HOST: 0.0.0.0
+      LLDAP_LDAP_BASE_DN: dc=example,dc=com
+      LLDAP_LDAP_USER_PASS: ${TEST_PASSWORD:?In .env setzen}
+      LLDAP_JWT_SECRET: ${COOKIE_SECRET:?In .env setzen}
+      LLDAP_KEY_SEED: ${COOKIE_SECRET:?In .env setzen}
+
+  # Legt die beiden Testbenutzer an und beendet sich danach.
+  ldap-users:
+    image: lldap/lldap:v0.6.4
+    entrypoint: [ "/app/bootstrap.sh" ]
+    environment:
+      LLDAP_URL: http://ldap:17170
+      LLDAP_ADMIN_PASSWORD: ${TEST_PASSWORD:?In .env setzen}
+    configs:
+      - source: ldap-users
+        target: /bootstrap/user-configs/users.json
+    depends_on:
+      ldap:
         condition: service_healthy
 
   db:
@@ -89,3 +126,9 @@ services:
       retries: 3
       start_period: 20s
       start_interval: 2s
+
+configs:
+  ldap-users:
+    content: |
+      {"id": "reisender", "email": "reisender@example.com", "firstName": "Rene", "lastName": "Reisender", "password": "${TEST_PASSWORD}"}
+      {"id": "abrechner", "email": "abrechner@example.com", "firstName": "Anna", "lastName": "Abrechner", "password": "${TEST_PASSWORD}"}
