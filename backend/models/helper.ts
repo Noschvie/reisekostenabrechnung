@@ -33,6 +33,13 @@ export function invalidateMissingCostExchangeRates(doc: Pick<Document, 'invalida
   }
 }
 
+// Completing the review fixes the amounts: later saves (e.g. booking) and history copies keep the stored values.
+export function hasFinalAmounts(doc: HydratedDocument<{ state: AnyState; historic: boolean }>) {
+  if (doc.historic) return true
+  if (doc.isNew || doc.state < State.BOOKABLE) return false
+  return doc.state > State.BOOKABLE || !doc.isModified('state')
+}
+
 const bookingSides = ['debit', 'credit'] as const
 
 export function costObject(options: {

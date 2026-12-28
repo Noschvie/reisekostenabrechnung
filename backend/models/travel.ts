@@ -23,6 +23,7 @@ import {
   clearFinanceNotificationOnStateChange,
   costObject,
   getCostPositionValidationIssues,
+  hasFinalAmounts,
   invalidateMissingCostExchangeRates,
   offsetAdvance,
   place,
@@ -215,6 +216,7 @@ schema.pre('validate', async function () {
   this.addComment()
 
   await populateAll(this, populates)
+  if (hasFinalAmounts(this)) return
 
   const { travelCalculator } = createOperationServices()
   const { conflicts } = await travelCalculator.calc(this)

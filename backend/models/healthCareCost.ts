@@ -9,6 +9,7 @@ import {
   addToProjectBalance,
   clearFinanceNotificationOnStateChange,
   getCostPositionValidationIssues,
+  hasFinalAmounts,
   invalidateMissingCostExchangeRates,
   offsetAdvance,
   populateAll,
@@ -128,6 +129,8 @@ schema.pre('validate', async function () {
 
 schema.pre('validate', async function () {
   await populateAll(this, populates)
+  if (hasFinalAmounts(this)) return
+
   await this.calculateExchangeRates()
   if (!this.historic && this.state >= HealthCareCostState.REVIEW_COMPLETED) {
     invalidateMissingCostExchangeRates(
