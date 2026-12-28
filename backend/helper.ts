@@ -9,8 +9,9 @@ import DocumentFile from './models/documentFile.js'
 
 interface ReqDocument extends Omit<IDocumentFile, 'data'> {
   data?: Buffer<ArrayBufferLike>
+  uploader?: Types.ObjectId
 }
-type FileHandleOptions = { checkOwner?: boolean; owner?: string | Types.ObjectId; multiple?: boolean }
+type FileHandleOptions = { checkOwner?: boolean; owner?: string | Types.ObjectId; uploader?: string; multiple?: boolean }
 export function documentFileHandler(pathToFiles: string[], options: FileHandleOptions = {}) {
   const opts = { checkOwner: true, multiple: true, ...options }
   return async (req: Request, _res?: Response, next?: NextFunction) => {
@@ -69,6 +70,7 @@ export function documentFileHandler(pathToFiles: string[], options: FileHandleOp
           }
           if (buffer) {
             reqDoc.owner = fileOwner
+            reqDoc.uploader = opts.uploader ? new Types.ObjectId(opts.uploader) : undefined
             reqDoc.data = buffer
             const dbDoc = (await new DocumentFile(reqDoc).save()).toObject() as Partial<IDocumentFile>
             dbDoc.data = undefined
