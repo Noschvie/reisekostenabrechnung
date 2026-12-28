@@ -29,9 +29,9 @@ Der Befehl `grep -o -m1 -w avx /proc/cpuinfo` muss `avx` ausgeben.
 
 Zwei Testbenutzer sind vorbereitet, beide mit dem Passwort aus `TEST_PASSWORD`:
 
-| Benutzername | Rechte                                                                                    |
-| ------------ | ----------------------------------------------------------------------------------------- |
-| `reisender`  | Standardrechte: Reisen, Vorschüsse und Auslagen beantragen und einreichen                 |
+| Benutzername | Rechte                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| `reisender`  | Standardrechte: Reisen, Vorschüsse und Auslagen beantragen und einreichen                |
 | `abrechner`  | Alle Rechte außer Reisen ohne Genehmigung: genehmigen, prüfen, buchen und Administration |
 
 Für beide gleichzeitig ein zweites Browserprofil oder ein privates Fenster verwenden.
