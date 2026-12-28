@@ -1,6 +1,7 @@
 import { Delete, Get, QueryParam, Request, Route, Security, SuccessResponse, Tags } from '@tsoa/runtime'
 import type { DocumentFileType } from 'abrechnung-common/types.js'
 import DocumentFile from '../models/documentFile.js'
+import { canExaminerDeleteFile, canExaminerReadFile } from '../receiptAccess.js'
 import { Controller, checkOwner } from './controller.js'
 import { NotAllowedError, NotFoundError } from './error.js'
 import { AuthenticatedExpressRequest } from './types.js'
@@ -38,17 +39,20 @@ export class DocumentFileController extends Controller {
 export class DocumentFileAdminController extends Controller {
   @Get()
   @SuccessResponse(200, 'Document file', downloadMediaTypes)
-  public async getAny(@QueryParam() _id: string) {
+  public async getAny(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const file = await DocumentFile.findOne({ _id: _id }).lean()
     if (!file) {
       throw new NotFoundError('No file found')
+    }
+    if (!(await canExaminerReadFile(request.user, file))) {
+      throw new NotAllowedError()
     }
     return this.fileResponse(file.data.value(), file.name, file.type, 'inline')
   }
 
   @Delete()
-  public async deleteAny(@QueryParam() _id: string) {
-    return await this.deleter(DocumentFile, { _id: _id })
+  public async deleteAny(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
+    return await this.deleter(DocumentFile, { _id: _id, checkOldObject: (file) => canExaminerDeleteFile(request.user, file) })
   }
 }
 

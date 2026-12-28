@@ -12,6 +12,7 @@ import { getTotalTotal } from 'abrechnung-common/utils/scripts.js'
 import type { Types } from 'mongoose'
 import DocumentFile from '../models/documentFile.js'
 import { decideProjectReview, pendingReviewFilter, reviewModel } from '../projectReview.js'
+import { receiptFilter } from '../receiptAccess.js'
 import { Controller } from './controller.js'
 import { downloadMediaTypes } from './documentFileController.js'
 import { NotAllowedError, ValidationClientError } from './error.js'
@@ -29,10 +30,9 @@ export class ProjectReviewController extends Controller {
     const metadata = await DocumentFile.findById(_id).select('owner').lean()
     if (!metadata || !filter.project.$in.length) throw new NotAllowedError()
     for (const name of reportModelNamesWithoutAdvance) {
-      const paths = [{ 'expenses.cost.receipts': _id }, ...(name === 'Travel' ? [{ 'stages.cost.receipts': _id }] : [])]
       if (
         await reviewModel(name)
-          .exists({ ...filter, $or: paths })
+          .exists({ ...filter, ...receiptFilter(name, _id) })
           .where('owner')
           .equals(metadata.owner)
       ) {
