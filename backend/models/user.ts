@@ -20,6 +20,11 @@ interface Methods {
   addProjects(projects: { assigned?: Types.ObjectId[]; supervised?: Types.ObjectId[] }): Promise<void>
 }
 
+// The unique sparse indexes of the identities skip missing values but not null.
+function omitEmpty(value: unknown) {
+  return value === null || value === '' ? undefined : value
+}
+
 function createUserSchema(useRuntimeMetadata: boolean) {
   const snapshot = useRuntimeMetadata ? BACKEND_CACHE.getSnapshot() : undefined
   const accessObject: { [key in Access]?: { type: BooleanConstructor; default: () => boolean; label: string } } = {}
@@ -35,6 +40,7 @@ function createUserSchema(useRuntimeMetadata: boolean) {
       type: {
         microsoft: {
           type: String,
+          set: omitEmpty,
           index: true,
           unique: true,
           sparse: true,
@@ -43,6 +49,7 @@ function createUserSchema(useRuntimeMetadata: boolean) {
         },
         oidc: {
           type: String,
+          set: omitEmpty,
           index: true,
           unique: true,
           sparse: true,
@@ -51,6 +58,7 @@ function createUserSchema(useRuntimeMetadata: boolean) {
         },
         ldapauth: {
           type: String,
+          set: omitEmpty,
           index: true,
           unique: true,
           sparse: true,
@@ -59,6 +67,7 @@ function createUserSchema(useRuntimeMetadata: boolean) {
         },
         magiclogin: {
           type: String,
+          set: omitEmpty,
           index: true,
           unique: true,
           sparse: true,

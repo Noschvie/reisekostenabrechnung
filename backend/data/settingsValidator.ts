@@ -4,6 +4,15 @@ import nodemailer from 'nodemailer'
 import type { SMTPTransportOptions } from 'nodemailer/lib/smtp-transport'
 import LdapStrategy from 'passport-ldapauth'
 
+// Tenants that accept accounts of any organization; the ID is the one for personal Microsoft accounts.
+const sharedMicrosoftTenants = ['common', 'organizations', 'consumers', '9188040d-6c67-4c5b-b112-36a304b66dad']
+
+export const sharedMicrosoftTenantMessage = 'Microsoft sign-in requires the tenant ID of your own organization.'
+
+export function isSharedMicrosoftTenant(tenant: string) {
+  return sharedMicrosoftTenants.includes(tenant.trim().toLowerCase())
+}
+
 export function verifyLdapauthConfig(config: ldapauthSettings) {
   return new Promise<true>((resolve, reject) => {
     const client = ldap.createClient(mapLdapauthConfig(config))

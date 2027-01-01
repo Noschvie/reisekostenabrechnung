@@ -1,6 +1,6 @@
 import { Contact, User as IUser, tokenAdminUser } from 'abrechnung-common/types.js'
-import { HydratedDocument } from 'mongoose'
-import { AuthorizationError } from '../controller/error.js'
+import { HydratedDocument, mongo } from 'mongoose'
+import { AuthorizationError, NotAllowedError } from '../controller/error.js'
 import { BACKEND_CACHE } from '../db.js'
 import User from '../models/user.js'
 
@@ -22,7 +22,8 @@ export function addAdminIfNone(user: HydratedDocument<IUser>) {
 export async function findOrCreateUser(
   filter: IUser['fk'],
   userData: Omit<NewUser, 'fk'>,
-  cb: (error: unknown, user?: Express.User) => void
+  cb: (error: unknown, user?: Express.User) => void,
+  emailVerified = true
 ) {
   const identities = Object.entries(filter)
   if (identities.length === 0 || identities.some(([, value]) => typeof value !== 'string' || value.length === 0)) {
@@ -35,27 +36,40 @@ export async function findOrCreateUser(
   for (const [key, value] of identities) {
     searchFilter[`fk.${key}`] = value as string
   }
-  let user = await User.findOne(searchFilter)
   const email = userData.email
-  if (!user && email) {
-    user = await User.findOne({ email: email })
-  }
-  const newUser: NewUser = { fk: filter, email: email, name: userData.name, access: BACKEND_CACHE.settings.defaultAccess }
-  if (!user) {
-    user = new User(newUser)
-  } else {
-    delete newUser.access
-    Object.assign(user.fk, newUser.fk)
-    delete newUser.fk
-    Object.assign(user, newUser)
-  }
   try {
+    let user = await User.findOne(searchFilter)
+    if (!user && email && emailVerified) {
+      user = await linkByEmail(email, searchFilter)
+    }
+    if (user) {
+      Object.assign(user, { email, name: userData.name })
+    } else {
+      user = new User({ fk: filter, email, name: userData.name, access: BACKEND_CACHE.settings.defaultAccess })
+    }
     await user.save()
     addAdminIfNone(user)
     cb(null, user)
   } catch (error) {
-    cb(error)
+    if (error instanceof mongo.MongoServerError && error.code === 11000 && error.keyPattern?.email) {
+      cb(new NotAllowedError('This e-mail address already belongs to another user account. Please contact an administrator.'))
+    } else {
+      cb(error)
+    }
   }
+}
+
+/**
+ * Links an identity to the account with this e-mail address, e.g. one created by an administrator.
+ * E-mail addresses can be reassigned, so an account already linked to another identity of the same provider never matches.
+ */
+function linkByEmail(email: string, identity: Record<string, string>) {
+  const unlinked = Object.entries(identity).map(([path, value]) => ({ [path]: { $in: [null, value] } }))
+  return User.findOneAndUpdate(
+    { $and: [{ email, 'fk.magiclogin': { $ne: tokenAdminUser.fk.magiclogin } }, ...unlinked] },
+    { $set: identity },
+    { returnDocument: 'after' }
+  )
 }
 
 export function displayNameSplit(displayName: string) {
