@@ -108,7 +108,8 @@ const magicloginCallbackHandler = async (req: ExRequest, res: ExResponse, next: 
     }
   }
   if (BACKEND_CACHE.displaySettings.auth.magiclogin || tokenAdmin) {
-    passport.authenticate(magiclogin, {
+    // Passport attaches the response callbacks to the strategy. Simultaneous logins must not share them.
+    passport.authenticate(Object.create(magiclogin), {
       failureRedirect: `${ENV.VITE_FRONTEND_URL}/login${redirect ? `?redirect=${encodeURIComponent(redirect)}` : ''}`
     })(req, res, next)
   } else {

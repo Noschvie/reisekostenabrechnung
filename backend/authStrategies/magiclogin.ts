@@ -1,9 +1,12 @@
+import { tokenAdminUser } from 'abrechnung-common/types.js'
 import { escapeRegExp } from 'abrechnung-common/utils/scripts.js'
 import MagicLoginStrategy from 'passport-magic-login'
+import { redeemAdminLogin } from '../adminLogin.js'
 import { NotAllowedError } from '../controller/error.js'
 import ENV from '../env.js'
 import i18n from '../i18n.js'
 import { enqueueMail } from '../integrations/notifications/email.js'
+import { logger } from '../logger.js'
 import User from '../models/user.js'
 
 const secret = ENV.MAGIC_LOGIN_SECRET
@@ -28,7 +31,16 @@ export default new MagicLoginStrategy.default({
     )
   },
   verify: async (payload, callback) => {
-    const user = await User.findOne({ 'fk.magiclogin': { $regex: new RegExp(`^${escapeRegExp(payload.destination)}$`, 'i') } })
+    const filter = { 'fk.magiclogin': { $regex: new RegExp(`^${escapeRegExp(payload.destination)}$`, 'i') } }
+    let user = await User.findOne(filter)
+    if (user?.fk.magiclogin === tokenAdminUser.fk.magiclogin) {
+      if (!(await redeemAdminLogin(payload.jti))) {
+        logger.warn('Rejected an expired, replaced or already used administrator link')
+        callback(null, undefined)
+        return
+      }
+      user = await User.findOne(filter)
+    }
     if (user && (await user.isActive())) {
       callback(null, user, { redirect: payload.redirect })
     } else {

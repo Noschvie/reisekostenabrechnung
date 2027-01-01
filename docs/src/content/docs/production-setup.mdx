@@ -48,10 +48,17 @@ Führe im Installationsverzeichnis diese Befehle aus.
 ```sh
 docker compose up -d
 docker compose ps
-docker compose logs backend
 ```
 
-Öffne den im Backend-Log ausgegebenen **SignIn Link**, um die Administration aufzurufen. Halte den Link vertraulich. Unter **Verbindungseinstellungen** kannst du die Anmeldung und den E-Mail-Versand einrichten oder die vorausgefüllten Werte prüfen.
+Sobald das Backend läuft, erzeuge einen **SignIn Link** für die Administration.
+
+```sh
+docker compose exec backend node dist/adminLink.js
+```
+
+Öffne den ausgegebenen Link im Browser. Er gilt eine Stunde und nur für eine Anmeldung. Der Zugang endet nach acht Stunden, beim nächsten Start des Backends oder sobald du einen neuen Link erzeugst. Mit demselben Befehl kommst du auch später in die Administration, falls sich kein Administrator mehr anmelden kann.
+
+Unter **Verbindungseinstellungen** kannst du die Anmeldung und den E-Mail-Versand einrichten oder die vorausgefüllten Werte prüfen.
 
 ## Erste Anmeldung prüfen
 

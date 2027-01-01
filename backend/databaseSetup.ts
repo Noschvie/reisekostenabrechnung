@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import { connectDB } from './db.js'
 import { checkForMigrations } from './migrations.js'
+import './models/adminLogin.js'
 import './models/passkey.js'
 import './models/passkeyChallenge.js'
 
