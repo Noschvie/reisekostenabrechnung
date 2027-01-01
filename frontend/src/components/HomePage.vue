@@ -4,7 +4,7 @@
       ref="modalComp"
       :header="modalMode === 'add' ? t('labels.newX', { X: t('labels.' + modalObjectType) }) : modalObject ? modalObject.name : ''"
       @afterClose="modalMode === 'edit' || modalMode === 'view' ? resetModal() : null">
-      <template #header="{header}">
+      <template #header="{ header }">
         <h5 class="modal-title">{{ header }}</h5>
         <RefStringBadge
           v-if="modalObject.reference"
@@ -14,8 +14,8 @@
       </template>
       <div v-if="modalObject">
         <template v-if="modalMode === 'view'">
-          <TravelApplication v-if="modalObjectType === 'travel'" :travel="(modalObject as TravelSimple)" />
-          <Advance v-else-if="modalObjectType === 'advance'" :advance="(modalObject as AdvanceSimple<string>)">
+          <TravelApplication v-if="modalObjectType === 'travel'" :travel="modalObject as TravelSimple" />
+          <Advance v-else-if="modalObjectType === 'advance'" :advance="modalObject as AdvanceSimple<string>">
             <template #buttons>
               <template v-if="canConfirmReceipt(modalObject as AdvanceSimple<string>)">
                 <button
@@ -37,13 +37,6 @@
                 @click="showModal('edit', modalObjectType, modalObject)">
                 {{ t('labels.edit') }}
               </button>
-            </template>
-            <template
-              v-if="
-                modalObject.state <= State.APPLIED_FOR ||
-                (modalObject.state === State.BOOKED &&
-                  (modalObjectType === 'travel' || (modalObjectType === 'advance' && Boolean((modalObject as AdvanceSimple).settledOn))))
-              ">
               <button
                 type="button"
                 class="btn btn-danger me-2"
@@ -59,7 +52,7 @@
           <TravelApplyForm
             v-if="modalObjectType === 'travel'"
             :mode="modalMode"
-            :travel="(modalObject as Partial<TravelSimple<string>>)"
+            :travel="modalObject as Partial<TravelSimple<string>>"
             :loading="modalFormIsLoading"
             :owner="APP_DATA?.user"
             :minStartDate="APP_DATA?.user.access['approved:travel'] ? '' : undefined"
@@ -71,8 +64,8 @@
             ref="travelApplyForm" />
           <ExpenseReportForm
             v-else-if="modalObjectType === 'expenseReport'"
-            :mode="(modalMode as 'add' | 'edit')"
-            :expenseReport="(modalObject as Partial<ExpenseReportSimple<string>>)"
+            :mode="modalMode as 'add' | 'edit'"
+            :expenseReport="modalObject as Partial<ExpenseReportSimple<string>>"
             :loading="modalFormIsLoading"
             :owner="APP_DATA?.user"
             update-user-org
@@ -80,8 +73,8 @@
             @add="handleSubmit" />
           <HealthCareCostForm
             v-else-if="modalObjectType === 'healthCareCost'"
-            :mode="(modalMode as 'add' | 'edit')"
-            :healthCareCost="(modalObject as Partial<HealthCareCostSimple<string>>)"
+            :mode="modalMode as 'add' | 'edit'"
+            :healthCareCost="modalObject as Partial<HealthCareCostSimple<string>>"
             :loading="modalFormIsLoading"
             :owner="APP_DATA?.user"
             update-user-org
@@ -89,8 +82,8 @@
             @add="handleSubmit" />
           <AdvanceForm
             v-else
-            :mode="(modalMode as 'add' | 'edit')"
-            :advance="(modalObject as Partial<AdvanceSimple<string>>)"
+            :mode="modalMode as 'add' | 'edit'"
+            :advance="modalObject as Partial<AdvanceSimple<string>>"
             :loading="modalFormIsLoading"
             @cancel="resetAndHide()"
             @add="handleSubmit"
@@ -398,5 +391,3 @@ async function showPropReport() {
 onMounted(showPropReport)
 watch(() => props.reportId, showPropReport)
 </script>
-
-<style></style>

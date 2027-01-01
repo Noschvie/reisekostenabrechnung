@@ -24,7 +24,6 @@ export default {
   userCanSeeAllProjects: true,
   onlyShowProjectNamesOnAssigned: false,
   autoSelectAvailableAdvances: true,
-  preventOwnersFromDeletingReportsAfterReviewCompleted: false,
   isReadOnly: false,
   version: '3.3.0'
 } as const

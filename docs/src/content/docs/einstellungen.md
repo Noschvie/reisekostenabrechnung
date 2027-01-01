@@ -49,6 +49,8 @@ Für **Krankenkosten** entfernst du den Haken bei **Abrechnungsarten deaktiviere
 
 ## Wer darf abgeschlossene Vorgänge löschen?
 
-Mit **Verhindern, dass Eigentümer Abrechnungen nach Abschluss der Überprüfung löschen** sperrst du das Löschen eigener Reisen, Auslagen und Krankenkosten ab **Prüfung abgeschlossen**. Der Schutz gilt auch nach der Buchung.
+Ab **Prüfung abgeschlossen** lassen sich Reisen, Auslagen und Krankenkosten nicht mehr löschen. Das gilt für die Person selbst, für die Prüfung und für die **Admin Tools**, auch nach der Buchung. Davor können alle drei löschen.
 
-Bei ausgeschaltetem Schutz können Personen auch eigene genehmigte Vorschüsse löschen, sobald diese gebucht und vollständig verrechnet sind. Die [automatischen Löschfristen](../aufbewahrung/) gelten unabhängig von diesem Schalter.
+Einen genehmigten Vorschuss kann die genehmigende Stelle nur löschen, solange er weder ausgezahlt noch verrechnet ist. Dasselbe gilt für die **Admin Tools**.
+
+Gebuchte Vorgänge entfernt nur die [automatische Löschung](../aufbewahrung/) nach der eingestellten Frist.

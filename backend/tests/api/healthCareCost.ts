@@ -14,7 +14,7 @@ test.serial('given medical expenses, incomplete submissions fail and corrected c
   t.teardown(async () => {
     try {
       await loginUser(agent, 'user')
-      await agent.delete('/healthCareCost').query({ _id: healthCareCost._id }).expect(200)
+      await agent.delete('/healthCareCost').query({ _id: healthCareCost._id }).expect(403)
     } finally {
       await shutdown()
     }

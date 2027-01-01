@@ -28,4 +28,4 @@ Mit einem Webhook meldet die App zum Beispiel den Abschluss einer Prüfung an eu
 
 **Statistiken** zeigt die Nutzung der Abrechnungsarten sowie die Belegung von Datenbank und Dateisystem. Prüfe bei starkem Wachstum zunächst, welche Daten zunehmen.
 
-Unter **Admin Tools** findest du einen Vorgang über seine Referenz. Die Werkzeuge erlauben Änderungen an Name, Person und Projekt unabhängig vom Status. Kontrolliere vor einer Korrektur die Referenz und stimme Änderungen an gebuchten Vorgängen mit der Buchhaltung ab. Nutze für gewöhnliche Rückfragen die [Rückgabe in der Prüfung](../pruefung/).
+Unter **Admin Tools** findest du einen Vorgang über seine Referenz. Die Werkzeuge erlauben Änderungen an Name, Person und Projekt unabhängig vom Status. Löschen ist nur bis zum Abschluss der Prüfung möglich. Kontrolliere vor einer Korrektur die Referenz und stimme Änderungen an gebuchten Vorgängen mit der Buchhaltung ab. Nutze für gewöhnliche Rückfragen die [Rückgabe in der Prüfung](../pruefung/).
