@@ -1,6 +1,6 @@
 import { ConnectionSettings, defaultLocale, emailRegex, locales, smtpAuthTypes } from 'abrechnung-common/types.js'
 import { model, Schema, Types } from 'mongoose'
-import { verifyLdapauthConfig, verifySmtpConfig } from '../data/settingsValidator.js'
+import { isSharedMicrosoftTenant, sharedMicrosoftTenantMessage, verifyLdapauthConfig, verifySmtpConfig } from '../data/settingsValidator.js'
 import { BACKEND_CACHE } from '../db.js'
 import ENV from '../env.js'
 
@@ -106,8 +106,8 @@ export const connectionSettingsSchema = () =>
               type: String,
               trim: true,
               required: true,
-              default: 'common',
-              label: 'Tenant',
+              validate: { validator: (tenant: string) => !isSharedMicrosoftTenant(tenant), message: sharedMicrosoftTenantMessage },
+              label: 'Tenant ID',
               rules: requiredIf('auth.microsoft.clientId')
             }
           },

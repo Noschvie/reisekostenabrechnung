@@ -1,5 +1,7 @@
 import { microsoftSettings } from 'abrechnung-common/types.js'
 import { Strategy as MicrosoftStrategy } from 'passport-microsoft'
+import { NotAllowedError } from '../controller/error.js'
+import { isSharedMicrosoftTenant, sharedMicrosoftTenantMessage } from '../data/settingsValidator.js'
 import { BACKEND_CACHE } from '../db.js'
 import ENV from '../env.js'
 import { displayNameSplit, findOrCreateUser } from './index.js'
@@ -33,6 +35,9 @@ export async function getMicrosoftStrategy() {
     throw new Error('Microsoft not configured in Connection Settings')
   }
   const config: microsoftSettings = connectionSettings.auth.microsoft
+  if (isSharedMicrosoftTenant(config.tenant)) {
+    throw new NotAllowedError(sharedMicrosoftTenantMessage)
+  }
   return new MicrosoftStrategy(
     {
       clientID: config.clientId,

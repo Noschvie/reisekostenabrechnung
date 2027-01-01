@@ -46,20 +46,23 @@ export async function verifyOidcTokens(
     if (typeof claims?.sub !== 'string' || claims.sub.length === 0) {
       throw new AuthorizationError('Missing or invalid OIDC sub claim')
     }
-    if (claims.email && claims.name) {
-      const nameSplit = displayNameSplit(claims.name as string)
-      await findOrCreateUser(
-        { oidc: claims.sub },
-        {
-          email: claims.email as string,
-          name: {
-            familyName: (claims.family_name as string) || nameSplit.familyName,
-            givenName: (claims.given_name as string) || nameSplit.givenName
-          }
-        },
-        verified
-      )
+    if (!claims.email || !claims.name) {
+      throw new AuthorizationError('OIDC provider did not supply email and name')
     }
+    const nameSplit = displayNameSplit(claims.name as string)
+    await findOrCreateUser(
+      { oidc: claims.sub },
+      {
+        email: claims.email as string,
+        name: {
+          familyName: (claims.family_name as string) || nameSplit.familyName,
+          givenName: (claims.given_name as string) || nameSplit.givenName
+        }
+      },
+      verified,
+      // Providers may omit the claim; some send it as a string.
+      String(claims.email_verified ?? true) === 'true'
+    )
   } catch (error) {
     verified(error)
   }

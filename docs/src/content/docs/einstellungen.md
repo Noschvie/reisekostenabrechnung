@@ -14,11 +14,15 @@ Mit dem Recht **Administrator** findest du unter **Konfiguration** die allgemein
 | Anmeldeart             | Was du einrichtest                                                                                                                                                |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | E-Mail mit Anmeldelink | Hinterlege unter **SMTP** Server, Port, Absenderadresse und die passende Anmeldung. Prüfe am Benutzerkonto **Magic Login Email**. An diese Adresse geht der Link. |
-| Microsoft              | Trage Client-ID, Client-Secret und Tenant ein. Hinterlege die angezeigte Callback-URL bei der registrierten Anwendung.                                            |
+| Microsoft              | Trage Client-ID, Client-Secret und die Tenant-ID eurer Organisation ein. Hinterlege die angezeigte Callback-URL bei der registrierten Anwendung.                  |
 | OpenID Connect (OIDC)  | Hinterlege Server, Client-ID und Client-Secret. Verwende beim Anbieter die angezeigte Callback-URL und die Bereiche `openid email profile`.                       |
 | LDAP                   | Trage URL und Bind-Daten ein. Prüfe Suchbasis, Filter und die Zuordnung von Benutzerkennung, Name und E-Mail-Adresse anhand eines Testkontos.                     |
 
 Unter **Anzeigeeinstellungen** legst du Sprache, Symbole, Hilfekontakte und die sichtbaren Anmeldemöglichkeiten fest. Aktiviere hier auch Passkeys, wenn ihr sie verwenden möchtet. Die Personen richten ihre Passkeys anschließend in den [Benutzereinstellungen](../erste-schritte/) ein.
+
+**Microsoft** – Als Tenant-ID sind `common`, `organizations` und `consumers` nicht erlaubt, weil sie Konten fremder Organisationen zulassen.
+
+**Zuordnung der Konten** – Bei der ersten Anmeldung über Microsoft, OIDC oder LDAP verbindet die App ein vorab angelegtes Konto mit derselben E-Mail-Adresse. Danach zählt nur noch die Kennung des Anbieters. Erhält eine andere Person später dieselbe E-Mail-Adresse, lehnt die App deren Anmeldung ab: Ändere zuerst die Adresse des alten Kontos. Hat dieselbe Person eine neue Kennung bekommen, leere unter **Benutzer** das Feld mit der alten Kennung, zum Beispiel **Microsoft ID**. Meldet ein OIDC-Anbieter die Adresse als unbestätigt, verbindet die App sie nicht mit einem bestehenden Konto.
 
 **Funktionstest** – Melde dich in einem privaten Browserfenster mit einem Testkonto an. Prüfe anschließend dessen Namen und Rechte. Bei einem fehlenden Anmeldelink kontrolliere zuerst die hinterlegte Adresse und dann unter [Worker-Jobs](../integrationen/) den Mailversand.
 
