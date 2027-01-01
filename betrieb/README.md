@@ -53,7 +53,9 @@ Scheitert der Start an `ldap` oder `ldap-users`, zeigt `docker compose logs ldap
 
 Dann das Passwort in der `.env` ändern und mit `docker compose down -v` und `docker compose up -d` neu starten.
 
-Der **SignIn Link** aus `docker compose logs backend` führt weiterhin in die Administration, kann aber nichts genehmigen oder prüfen.
+Kann sich kein Administrator mehr anmelden, erzeugt `docker compose exec backend node dist/adminLink.js` einen **SignIn Link** in die
+Administration. Er gilt eine Stunde und nur für eine Anmeldung, der Zugang endet nach acht Stunden oder beim nächsten Start.
+Genehmigen oder prüfen kann er nichts.
 
 ### Testablauf: Vorschuss, Prüfung, Buchung
 

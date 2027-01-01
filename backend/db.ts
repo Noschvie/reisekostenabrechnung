@@ -15,12 +15,12 @@ import {
   LumpSumIntegrationSettings,
   RetentionIntegrationSettings,
   TravelExpenseItem,
-  tokenAdminUser,
   travelExpenseItems
 } from 'abrechnung-common/types.js'
 import { mergeDeep } from 'abrechnung-common/utils/scripts.js'
 import MongoStore from 'connect-mongo'
 import mongoose, { Connection, ConnectOptions, Model } from 'mongoose'
+import { revokeAdminLogin } from './adminLogin.js'
 import { CACHE } from './data/cache.js'
 import connectionSettingsDev from './data/connectionSettings.development.js'
 import connectionSettingsProd from './data/connectionSettings.production.js'
@@ -28,7 +28,6 @@ import healthInsurances from './data/healthInsurances.json' with { type: 'json' 
 import integrationSettings from './data/integrationSettings.js'
 import settings from './data/settings.js'
 import ENV from './env.js'
-import { genAuthenticatedLink } from './helper.js'
 import { syncLumpSums } from './integrations/lumpSums/sync.js'
 import { logger } from './logger.js'
 import { assertSupportedMigration } from './migrations.js'
@@ -227,15 +226,8 @@ export async function initDB() {
     await mongoose.connection.collection('users').insertOne(adminUser)
   }
 
-  const tokenAdmin = await mongoose.connection.collection('users').findOne({ 'fk.magiclogin': tokenAdminUser.fk.magiclogin })
-  if (tokenAdmin) {
-    await mongoose.connection.collection('users').updateOne({ _id: tokenAdmin._id }, { $set: { access: tokenAdminUser.access } })
-  } else {
-    await mongoose.connection.collection('users').insertOne(tokenAdminUser)
-  }
-  logger.info(
-    `SignIn Link: ${await genAuthenticatedLink({ destination: 'admin@to.ken', redirect: '/settings' }, { expiresIn: 60 * 60 * 24 * 365 * 100 })}`
-  )
+  await revokeAdminLogin()
+  logger.info("Create a one-time administrator SignIn Link with 'node dist/adminLink.js' in the backend container")
 }
 
 async function initer<T>(model: Model<T>, name: string, data: Partial<T>[], lean = false) {
