@@ -12,10 +12,13 @@ import createAgent, { shutdown } from '../_agent.js'
 
 await createAgent()
 const app = await createApp()
-const script = fileURLToPath(new URL('../../adminLink.js', import.meta.url))
+
+function runScript(name: string, env = process.env) {
+  return promisify(execFile)(process.execPath, [fileURLToPath(new URL(`../../${name}`, import.meta.url))], { env })
+}
 
 async function createLink() {
-  const { stdout } = await promisify(execFile)(process.execPath, [script])
+  const { stdout } = await runScript('adminLink.js')
   const link = stdout.split('\n').find((line) => line.startsWith(ENV.VITE_BACKEND_URL))
   if (!link) throw new Error(`No link in output: ${stdout}`)
   return new URL(link)
@@ -88,6 +91,15 @@ test.serial('the revocation run at every start ends administrator access and inv
   const unused = await createLink()
   await revokeAdminLogin()
   t.is((await open(unused)).location, loginPage)
+})
+
+test.serial('preparing the database at startup does not log a login link', async (t) => {
+  t.timeout(60_000)
+  const { stdout, stderr } = await runScript('setup.js', { ...process.env, LOG_LEVEL: 'DEBUG' })
+  const log = stdout + stderr
+  // The hint proves that the log was captured and the administrator step has run.
+  t.regex(log, /adminLink\.js/)
+  t.notRegex(log, /magiclogin\/callback|token=|eyJ/)
 })
 
 test.after.always('invalidate administrator links', async () => {
