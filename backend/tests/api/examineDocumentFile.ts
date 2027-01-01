@@ -128,19 +128,31 @@ async function assertDeletable(t: ExecutionContext, _id: string) {
   await admin.get('/admin/documentFile').query({ _id }).expect(404)
 }
 
-async function uploadFromPhone() {
-  const uploader = (await examiner.get('/user').expect(200)).body.data as User<string>
-  const token = (await examiner.post('/user/token').send({}).expect(200)).body.result
-  await examiner
+async function assertUndeletableByOwner(t: ExecutionContext, _id: string) {
+  const response = await ownerAgent.delete('/documentFile').query({ _id })
+  t.is(response.status, 403)
+  t.is(response.body.name, 'alerts.notAllowed')
+  t.deepEqual((await ownerAgent.get('/documentFile').query({ _id }).expect(200)).body, receiptBytes)
+}
+
+async function assertDeletableByOwner(t: ExecutionContext, _id: string) {
+  t.is((await ownerAgent.delete('/documentFile').query({ _id })).status, 200)
+  await admin.get('/admin/documentFile').query({ _id }).expect(404)
+}
+
+async function uploadFromPhone(agent = examiner) {
+  const uploader = (await agent.get('/user').expect(200)).body.data as User<string>
+  const token = (await agent.post('/user/token').send({}).expect(200)).body.result
+  await agent
     .post('/upload/new')
     .query({ tokenId: token._id, userId: uploader._id, ownerId: owner._id })
     .field('files[0][name]', upload.name)
     .field('files[0][type]', upload.type)
     .attach('files[0][data]', upload.data)
     .expect(204)
-  const [file] = (await examiner.get('/user/token').expect(200)).body.data.files
+  const [file] = (await agent.get('/user/token').expect(200)).body.data.files
   // The form discards the token as soon as it has received the files.
-  await examiner.delete('/user/token').query({ tokenId: token._id }).expect(204)
+  await agent.delete('/user/token').query({ tokenId: token._id }).expect(204)
   return file._id as string
 }
 
@@ -222,7 +234,48 @@ for (const target of targets) {
     await setState(target.type, reportId, State.EDITABLE_BY_OWNER)
     await assertDeletable(t, receiptId)
   })
+
+  test.serial(`${name}: owners can only delete a receipt before submitting the report or after it was returned`, async (t) => {
+    const draft = await createReceipt(target)
+    await assertDeletableByOwner(t, draft.receiptId)
+
+    const { reportId, receiptId } = await createReceipt(target)
+    for (const state of [State.IN_PROJECT_REVIEW, State.IN_REVIEW, State.BOOKABLE, State.BOOKED]) {
+      await setState(target.type, reportId, state)
+      await assertUndeletableByOwner(t, receiptId)
+    }
+    await setState(target.type, reportId, State.EDITABLE_BY_OWNER)
+    await assertDeletableByOwner(t, receiptId)
+  })
+
+  test.serial(`${name}: a receipt shared with a submitted report survives deleting it or its draft`, async (t) => {
+    const { reportId, receiptId } = await createReceipt(target)
+    const draftId = await createReport(target)
+    await addRecord(ownerAgent, '', target, draftId, [{ _id: receiptId }])
+    await setState(target.type, reportId, State.IN_REVIEW)
+    await assertUndeletableByOwner(t, receiptId)
+    await ownerAgent.delete(`/${target.type}`).query({ _id: draftId }).expect(200)
+    await assertUndeletableByOwner(t, receiptId)
+    await setState(target.type, reportId, State.EDITABLE_BY_OWNER)
+    await ownerAgent.delete(`/${target.type}`).query({ _id: reportId }).expect(200)
+    await admin.get('/admin/documentFile').query({ _id: receiptId }).expect(404)
+  })
 }
+
+test.serial('owners can delete a phone upload that was not saved yet', async (t) => {
+  await assertDeletableByOwner(t, await uploadFromPhone(ownerAgent))
+})
+
+test.serial('a receipt shared with another report type stays locked and survives deleting the draft', async (t) => {
+  const [expenseReport, , travel] = targets
+  const { reportId, receiptId } = await createReceipt(travel)
+  const draftId = await createReport(expenseReport)
+  await addRecord(ownerAgent, '', expenseReport, draftId, [{ _id: receiptId }])
+  await setState('travel', reportId, State.BOOKED)
+  await assertUndeletableByOwner(t, receiptId)
+  await ownerAgent.delete('/expenseReport').query({ _id: draftId }).expect(200)
+  await assertUndeletableByOwner(t, receiptId)
+})
 
 test.serial('a receipt shared with a booked report cannot be deleted through an editable report', async (t) => {
   const [target] = targets

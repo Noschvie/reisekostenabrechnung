@@ -17,6 +17,7 @@ import {
   addReferenceOnNewDocs,
   addToProjectBalance,
   clearFinanceNotificationOnStateChange,
+  deleteReportReceipts,
   getCostPositionValidationIssues,
   hasFinalAmounts,
   invalidateMissingCostExchangeRates,
@@ -100,10 +101,7 @@ schema.pre('deleteOne', { document: true, query: false }, async function () {
       }
     }
   }
-  await Promise.all([
-    model('ExpenseReport').deleteMany({ _id: { $in: this.history } }),
-    model('DocumentFile').deleteMany({ _id: { $in: receiptIds }, owner: this.owner._id })
-  ])
+  await Promise.all([model('ExpenseReport').deleteMany({ _id: { $in: this.history } }), deleteReportReceipts(this, receiptIds)])
 })
 
 schema.methods.saveToHistory = async function () {

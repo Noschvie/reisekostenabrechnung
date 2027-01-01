@@ -14,6 +14,7 @@ import {
   Project,
   ReportModelName,
   ReportModelNameWithoutAdvance,
+  reportModelNamesWithoutAdvance,
   State,
   textColors,
   UserSimple
@@ -480,4 +481,21 @@ export async function addHistoryEntry(doc: HydratedDocument<HistoryDoc>, modelNa
   await old.save({ timestamps: false, session })
   doc.history.push(old._id)
   doc.markModified('history')
+}
+
+/** Deletes the receipts of a deleted report unless another report of the same owner still references them. */
+export async function deleteReportReceipts(
+  report: { _id: Types.ObjectId; owner: { _id: Types.ObjectId } },
+  receiptIds: (string | Types.ObjectId)[]
+) {
+  if (receiptIds.length === 0) return
+  const filter = { _id: { $ne: report._id }, owner: report.owner._id, historic: false }
+  const sharedIds = await Promise.all(
+    reportModelNamesWithoutAdvance.flatMap((name) =>
+      [...(name === 'Travel' ? ['stages.cost.receipts'] : []), 'expenses.cost.receipts'].map((path) =>
+        mongoose.model(name).distinct(path, { ...filter, [path]: { $in: receiptIds } })
+      )
+    )
+  )
+  await mongoose.model('DocumentFile').deleteMany({ _id: { $in: receiptIds, $nin: sharedIds.flat() }, owner: report.owner._id })
 }
