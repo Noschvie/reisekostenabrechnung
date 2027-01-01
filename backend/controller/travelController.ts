@@ -180,11 +180,10 @@ export class TravelController extends Controller {
 
   @Delete()
   public async deleteOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
-    const notAfterReview = BACKEND_CACHE.settings.preventOwnersFromDeletingReportsAfterReviewCompleted
     return await this.deleter(Travel, {
       _id: _id,
       checkOldObject: async (oldObject: TravelDoc) =>
-        !oldObject.historic && (await checkOwner(request.user)(oldObject)) && (!notAfterReview || oldObject.state < State.BOOKABLE)
+        !oldObject.historic && (await checkOwner(request.user)(oldObject)) && oldObject.state < State.BOOKABLE
     })
   }
 
@@ -642,7 +641,9 @@ export class TravelExamineController extends Controller {
     return await this.deleter(Travel, {
       _id: _id,
       async checkOldObject(oldObject: TravelDoc) {
-        return !oldObject.historic && checkIfUserIsProjectSupervisor(request.user, oldObject.project._id)
+        return (
+          !oldObject.historic && oldObject.state < State.BOOKABLE && checkIfUserIsProjectSupervisor(request.user, oldObject.project._id)
+        )
       }
     })
   }

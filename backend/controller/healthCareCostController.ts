@@ -27,7 +27,6 @@ import {
   UserWithName
 } from 'abrechnung-common/types.js'
 import { mongo, QueryFilter, Types } from 'mongoose'
-import { BACKEND_CACHE } from '../db.js'
 import { createOperationServices } from '../factory.js'
 import { checkIfUserIsProjectSupervisor, documentFileHandler, fileHandler } from '../helper.js'
 import i18n from '../i18n.js'
@@ -73,11 +72,10 @@ export class HealthCareCostController extends Controller {
 
   @Delete()
   public async deleteOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
-    const notAfterReview = BACKEND_CACHE.settings.preventOwnersFromDeletingReportsAfterReviewCompleted
     return await this.deleter(HealthCareCost, {
       _id: _id,
       async checkOldObject(oldObject: HealthCareCostDoc) {
-        return !oldObject.historic && (await checkOwner(request.user)(oldObject)) && (!notAfterReview || oldObject.state < State.BOOKABLE)
+        return !oldObject.historic && (await checkOwner(request.user)(oldObject)) && oldObject.state < State.BOOKABLE
       }
     })
   }
@@ -242,7 +240,9 @@ export class HealthCareCostExamineController extends Controller {
     return await this.deleter(HealthCareCost, {
       _id: _id,
       async checkOldObject(oldObject: HealthCareCostDoc) {
-        return !oldObject.historic && checkIfUserIsProjectSupervisor(request.user, oldObject.project._id)
+        return (
+          !oldObject.historic && oldObject.state < State.BOOKABLE && checkIfUserIsProjectSupervisor(request.user, oldObject.project._id)
+        )
       }
     })
   }

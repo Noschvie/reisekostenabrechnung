@@ -1,8 +1,11 @@
 import { Body, Delete, Get, Post, QueryParam, Route, Security, Tags } from '@tsoa/runtime'
-import { IdDocument, ProjectSimple, ReportModelName, UserSimple } from 'abrechnung-common/types.js'
+import { AnyState, IdDocument, ProjectSimple, ReportModelName, State, UserSimple } from 'abrechnung-common/types.js'
 import mongoose from 'mongoose'
 import { Controller, setResponse } from './controller.js'
-import { NotFoundError } from './error.js'
+import { NotAllowedError, NotFoundError } from './error.js'
+
+/** Advances are approved before they are paid out, so their state alone does not tell whether money has moved. */
+const unusedAdvance = { state: { $lt: State.BOOKED }, receivedOn: null, 'offsetAgainst.0': { $exists: false } }
 
 @Tags('Admin')
 @Route('admin/tools')
@@ -42,9 +45,13 @@ export class AdminToolController extends Controller {
 
   @Delete('report')
   public async deleteReport(@QueryParam() ref: number, @QueryParam() type: ReportModelName) {
-    const model = mongoose.model<{ name: string; owner: UserSimple; project: ProjectSimple; reference: number }>(type)
-    const result = await model.deleteOne({ reference: ref, historic: false })
+    const model = mongoose.model<{ reference: number; historic: boolean; state: AnyState }>(type)
+    const filter = { reference: ref, historic: false }
+    const result = await model.deleteOne({ ...filter, ...(type === 'Advance' ? unusedAdvance : { state: { $lt: State.BOOKABLE } }) })
     if (result.deletedCount === 0) {
+      if (await model.exists(filter)) {
+        throw new NotAllowedError(`Not allowed to delete ${type} with ref: '${ref}'`)
+      }
       throw new NotFoundError(`No ${type} with ref: '${ref}' found`)
     }
     return result

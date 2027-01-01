@@ -26,7 +26,7 @@ test.serial('given expenses, import, correction, review and booking preserve the
   t.teardown(async () => {
     try {
       await loginUser(agent, 'user')
-      await agent.delete('/expenseReport').query({ _id: expenseReport._id }).expect(200)
+      await agent.delete('/expenseReport').query({ _id: expenseReport._id }).expect(403)
     } finally {
       await shutdown()
     }
@@ -701,9 +701,9 @@ test.serial('given expenses, import, correction, review and booking preserve the
         [119]
       )
     } finally {
+      // Reviewed reports cannot be deleted through the API.
+      await (await ExpenseReportModel.findById(adjustedVatReport._id))?.deleteOne()
       await loginUser(agent, 'user')
-      const deleteResponse = await agent.delete('/expenseReport').query({ _id: adjustedVatReport._id.toString() })
-      t.is(deleteResponse.status, 200)
     }
   })
 
@@ -744,9 +744,9 @@ test.serial('given expenses, import, correction, review and booking preserve the
         [119]
       )
     } finally {
+      // Reviewed reports cannot be deleted through the API.
+      await (await ExpenseReportModel.findById(negativeReport._id))?.deleteOne()
       await loginUser(agent, 'user')
-      const deleteResponse = await agent.delete('/expenseReport').query({ _id: negativeReport._id.toString() })
-      t.is(deleteResponse.status, 200)
     }
   })
 

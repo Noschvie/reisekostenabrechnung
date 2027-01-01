@@ -20,7 +20,7 @@ Trage je Regel ganze Tage ein. **0** schaltet die jeweilige Löschung aus. Bei e
 | Ungenutzte genehmigte Reisen          | Alle Reisen im Status **Genehmigt**, auch wenn bereits Etappen oder Belege vorliegen.                  |
 | Ungenutzte Auslagen und Krankenkosten | Alle Abrechnungen im Status **In Arbeit**, auch nach einer Rückgabe zur Korrektur.                     |
 
-Vorschüsse und laufende Prüfungen sind ausgenommen. Der [Löschschutz für Eigentümer](../einstellungen/#wer-darf-abgeschlossene-vorgänge-löschen) hat keinen Einfluss auf die automatische Löschung.
+Vorschüsse und laufende Prüfungen sind ausgenommen. Die [Löschsperre für abgeschlossene Vorgänge](../einstellungen/#wer-darf-abgeschlossene-vorgänge-löschen) hat keinen Einfluss auf die automatische Löschung.
 
 **Was bleibt erhalten?** Der Löschlauf entfernt den aktuellen Vorgang. Frühere Fassungen und Belegdateien bleiben in der Datenbank.
 

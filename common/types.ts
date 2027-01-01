@@ -56,7 +56,6 @@ export interface Settings<idType extends _id = _id> {
   userCanSeeAllProjects: boolean
   onlyShowProjectNamesOnAssigned: boolean
   autoSelectAvailableAdvances: boolean
-  preventOwnersFromDeletingReportsAfterReviewCompleted: boolean
   defaultAccess: { [key in Access]: boolean }
   disableReportType: { [key in ReportType]: boolean }
   uploadTokenExpireAfterSeconds: number
@@ -541,8 +540,7 @@ export interface TravelExpense<idType extends _id = _id, dataType extends binary
 
 export type TravelRecordType = 'stage' | 'expense'
 export type TravelRecord<idType extends _id = _id, dataType extends binary = binary> =
-  | Stage<idType, dataType>
-  | TravelExpense<idType, dataType>
+  Stage<idType, dataType> | TravelExpense<idType, dataType>
 
 export interface Comment<idType extends _id = _id, State extends AnyState = AnyState> {
   text: string
@@ -552,8 +550,7 @@ export interface Comment<idType extends _id = _id, State extends AnyState = AnyS
 }
 
 export type Transport =
-  | { type: (typeof transportTypesButOwnCar)[number] }
-  | { type: 'ownCar'; distance: number; distanceRefundType: DistanceRefundType }
+  { type: (typeof transportTypesButOwnCar)[number] } | { type: 'ownCar'; distance: number; distanceRefundType: DistanceRefundType }
 
 export interface TravelDayFullCountry<idType extends _id = _id> extends Omit<TravelDay<idType>, 'country'> {
   country: Country
@@ -1075,8 +1072,7 @@ export type AddUp<idType extends _id = _id, T extends AddUpTravel | AddUpReport 
   : AddUpBase<idType>
 
 export type FlatAddUp<idType extends _id = _id, T extends AddUpTravel | AddUpReport = AddUpTravel | AddUpReport> =
-  | AddUp<idType, T>
-  | (Omit<AddUp<idType, T>, 'project'> & { project: idType })
+  AddUp<idType, T> | (Omit<AddUp<idType, T>, 'project'> & { project: idType })
 
 export const emailRegex =
   /([-!#-'*+/-9=?A-Z^-~]+(\.[-!#-'*+/-9=?A-Z^-~]+)*|"(!#-[^-~ \t]|(\\[\t -~]))+")@[0-9A-Za-z]([0-9A-Za-z-]{0,61}[0-9A-Za-z])?(\.[0-9A-Za-z]([0-9A-Za-z-]{0,61}[0-9A-Za-z])?)+/

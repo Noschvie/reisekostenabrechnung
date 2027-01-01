@@ -206,13 +206,8 @@
                   <button
                     class="button-reset"
                     type="button"
-                    :class="
-                      'dropdown-item clickable' +
-                      (viewOnly || (isReadOnly && endpointPrefix === 'examine/' && travel.state < State.BOOKABLE) ? ' disabled' : '')
-                    "
-                    @click="
-                      viewOnly || (isReadOnly && endpointPrefix === 'examine/' && travel.state < State.BOOKABLE) ? null : deleteTravel()
-                    ">
+                    :class="'dropdown-item clickable' + (canDelete ? '' : ' disabled')"
+                    @click="canDelete ? deleteTravel() : null">
                     <span class="me-1"><i class="bi bi-trash"></i></span>
                     <span>{{ t('labels.delete') }}</span>
                   </button>
@@ -508,6 +503,10 @@ const isReadOnly = computed(() => {
       isReadOnlySwitchOn.value)
   )
 })
+
+const canDelete = computed(
+  () => !props.viewOnly && travel.value.state < State.BOOKABLE && !(isReadOnly.value && props.endpointPrefix === 'examine/')
+)
 
 const travelValidationResults = computed(() => {
   if (

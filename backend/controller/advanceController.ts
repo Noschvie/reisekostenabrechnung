@@ -9,7 +9,6 @@ import {
 } from 'abrechnung-common/types.js'
 import { multiplyAmountAndRound } from 'abrechnung-common/utils/scripts.js'
 import { Document, model, QueryFilter, Types } from 'mongoose'
-import { BACKEND_CACHE } from '../db.js'
 import { createOperationServices } from '../factory.js'
 import { checkIfUserIsProjectSupervisor } from '../helper.js'
 import i18n from '../i18n.js'
@@ -70,13 +69,10 @@ export class AdvanceController extends Controller {
 
   @Delete()
   public async deleteOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
-    const notAfterReview = BACKEND_CACHE.settings.preventOwnersFromDeletingReportsAfterReviewCompleted
     return await this.deleter(Advance, {
       _id: _id,
       checkOldObject: async (oldObject: AdvanceDoc) =>
-        !oldObject.historic &&
-        (await checkOwner(request.user)(oldObject)) &&
-        (oldObject.state < State.BOOKABLE || (!notAfterReview && oldObject.state === State.BOOKED && Boolean(oldObject.settledOn)))
+        !oldObject.historic && (await checkOwner(request.user)(oldObject)) && oldObject.state < State.BOOKABLE
     })
   }
 

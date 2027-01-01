@@ -144,15 +144,8 @@
                   <button
                     class="button-reset"
                     type="button"
-                    :class="
-                      'dropdown-item clickable' +
-                      (viewOnly || (isReadOnly && endpointPrefix === 'examine/' && expenseReport.state < State.BOOKABLE) ? ' disabled' : '')
-                    "
-                    @click="
-                      viewOnly || (isReadOnly && endpointPrefix === 'examine/' && expenseReport.state < State.BOOKABLE)
-                        ? null
-                        : deleteExpenseReport()
-                    ">
+                    :class="'dropdown-item clickable' + (canDelete ? '' : ' disabled')"
+                    @click="canDelete ? deleteExpenseReport() : null">
                     <span class="me-1"><i class="bi bi-trash"></i></span>
                     <span>{{ t('labels.delete') }}</span>
                   </button>
@@ -456,6 +449,10 @@ const isReadOnly = computed(() => {
       isReadOnlySwitchOn.value)
   )
 })
+
+const canDelete = computed(
+  () => !props.viewOnly && expenseReport.value.state < State.BOOKABLE && !(isReadOnly.value && props.endpointPrefix === 'examine/')
+)
 
 const reviewResults = ref<ValidationResult[]>([])
 const completionResults = ref<ValidationResult[]>([])
