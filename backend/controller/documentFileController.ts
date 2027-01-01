@@ -1,8 +1,8 @@
 import { Delete, Get, QueryParam, Request, Route, Security, SuccessResponse, Tags } from '@tsoa/runtime'
 import type { DocumentFileType } from 'abrechnung-common/types.js'
 import DocumentFile from '../models/documentFile.js'
-import { canExaminerDeleteFile, canExaminerReadFile } from '../receiptAccess.js'
-import { Controller, checkOwner } from './controller.js'
+import { canExaminerDeleteFile, canExaminerReadFile, canOwnerDeleteFile } from '../receiptAccess.js'
+import { Controller } from './controller.js'
 import { NotAllowedError, NotFoundError } from './error.js'
 import { AuthenticatedExpressRequest } from './types.js'
 
@@ -25,7 +25,7 @@ export class DocumentFileController extends Controller {
 
   @Delete()
   public async deleteOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
-    return await this.deleter(DocumentFile, { _id: _id, checkOldObject: checkOwner(request.user) })
+    return await this.deleter(DocumentFile, { _id: _id, checkOldObject: (file) => canOwnerDeleteFile(request.user, file) })
   }
 }
 

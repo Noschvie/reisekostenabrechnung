@@ -19,6 +19,10 @@ Wähle unter **Belege** eine PDF, ein JPEG oder eine PNG-Datei aus. Besteht die 
 
 Der Balken über dem QR-Code zeigt die verbleibende Zeit. Ist der Code abgelaufen, wähle **Vom Handy hochladen** erneut. Auf kleinen Bildschirmen kannst du die Datei direkt auswählen.
 
+## Der falsche Beleg ist angehängt
+
+Solange du die Abrechnung bearbeiten kannst, löschst du einen Beleg über den Papierkorb. Ab dem Einreichen ist das gesperrt. Muss der Beleg ausgetauscht werden, lass dir die Abrechnung zurückgeben.
+
 ## Das Foto liegt auf der Seite
 
 Öffne am Bild das Menü zum Drehen. Wähle die passende Drehung, prüfe die Vorschau und speichere die Änderung im Formular.

@@ -40,6 +40,13 @@ function isPendingUpload(user: User<Types.ObjectId>, file: FileMetadata) {
   return file.uploader?.equals(user._id) ?? false
 }
 
+/** Receipts of submitted reports are evidence. Their owner can only delete them again once the report was returned. */
+export async function canOwnerDeleteFile(user: User<Types.ObjectId>, file: FileMetadata) {
+  if (!file.owner.equals(user._id)) return false
+  const reports = await getReferencingReports(user, file)
+  return reports.every(({ state }) => state <= State.EDITABLE_BY_OWNER)
+}
+
 export async function canExaminerReadFile(user: User<Types.ObjectId>, file: FileMetadata) {
   const reports = await getReferencingReports(user, file)
   return reports.length > 0 ? reports.some(({ examinable }) => examinable) : isPendingUpload(user, file)
